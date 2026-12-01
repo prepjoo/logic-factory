@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삼지작법 논리공장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#ffffff">
+
+</head>
+<body>
+
+<div id="home">
+  <div class="wrap">
+    <div class="titlerow"><h1 class="plate">삼지작법 논리공장</h1></div>
+    <p class="lead">논리공장은 <b>엔트리</b>, <b>스크래치</b>와 비슷한 방법으로 블록을 연결해서 <b>생각을 코딩</b>하는 프로그램입니다. 아래에서 생각 코딩 영역을 고르면, 그 영역의 조립 창고 블록들이 만들어져요.</p>
+    <div class="chips" id="chips" aria-label="생각 코딩 영역"></div>
+    <div id="whs"></div>
+    <p class="howto">블록 하나를 골라 들어가세요. 문장 블록을 생각 순서대로 조립하고 '버그확인'을 누르면, 틀린 곳(버그)을 알려 줘요.</p>
+  </div>
+</div>
+
+<div id="shop" hidden>
+  <div class="wrap">
+    <div class="titlerow">
+      <h1 class="plate">삼지작법 논리공장</h1>
+      <button class="homebtn" id="back" type="button" aria-label="처음 화면으로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></button>
+    </div>
+    <div class="wh" id="shophead"></div>
+  </div>
+
+  <main class="work">
+    <section class="tray">
+      <h2>블록 상자</h2>
+      <p class="hint">블록을 조립 캔버스로 끌어 옮기거나 누르면, 누른 순서대로 조립돼요. 비슷해 보이는 함정 문장이 섞여 있으니 잘 골라 보세요.</p>
+      <div id="tray"></div>
+      <div class="rule" id="rule"></div>
+    </section>
+
+    <section class="bench">
+      <div class="dock" id="dock">
+        <div class="hat">조립 캔버스</div>
+        <div id="stack"></div>
+        <div class="dacts">
+          <button class="sbtn y" id="run" type="button">버그확인</button>
+          <button class="sbtn g" id="reset" type="button">다시하기</button>
+        </div>
+      </div>
+      <p id="msg" aria-live="polite"></p>
+      <div class="pbox">
+        <div class="phat">조립된 글</div>
+        <p class="pnote">버그확인을 누르면 문장에 밑줄이 생겨요. 실선은 제자리에 맞게 놓인 문장, 빨간 점선은 고쳐야 할 문장이에요.</p>
+        <p id="para"></p>
+        <div class="dacts"><button class="sbtn g" id="copy" type="button">글 복사하기</button></div>
+      </div>
+      <div class="bugbox">
+        <h3>버그 알림</h3>
+        <ul class="bugs" id="bugs"></ul>
+      </div>
+      <div id="clear"></div>
+    </section>
+
+    <section class="stage" id="stage">
+      <div class="wrapS">
+        <h2 class="sh">AI가 만든 앱</h2>
+        <div class="inner">
+          <p class="anote">조립한 글을 AI에게 주면 이런 앱이 만들어져요. 버그가 있으면 앱도 엉뚱하게 나와요.</p>
+          <div class="phone" id="phone"></div>
+          <ul class="talk" id="talk"></ul>
+          <div hidden><div id="score"></div><div id="segs"></div><ul id="log"></ul></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div class="mbar" id="mbar"><span id="mcount"></span><button type="button" class="sec" id="mreset">다시하기</button><button type="button" id="mrun">버그확인</button></div>
+</div>
+<p class="foot">시범판입니다. 'AI가 만든 앱' 화면은 정해진 규칙으로 보여 주는 예시이며, 실제 AI를 부르지 않습니다. 완성 표시는 이 기기의 브라우저에만 저장됩니다.</p>
+
+<script src="data.js?v=20261201a"></script>
+<script src="app.js?v=20261201a"></script>
+
+</body>
+</html>

@@ -1,0 +1,333 @@
+{
+const KS=['P1','R','E','P2'];
+const SL={P1:{name:'주장',q:'무엇을 만들까?',c:'var(--red)'},R:{name:'근거',q:'누가, 왜 쓸까?',c:'var(--blue)'},E:{name:'증명',q:'예를 들면 어떻게 될까?',c:'var(--green)'},P2:{name:'다시 주장',q:'언제 성공일까?',c:'var(--red)'}};
+const WHS=[
+ {id:'prep',name:'프렙',en:'PREP',desc:'AI에게 만들고 싶은 앱의 기능을 설명하는 방법',order:'결론(주장) → 근거 → 증명(사례) → 결론(다시 주장)',open:true},
+ {id:'awha',name:'아하',en:'AWHA',desc:'AI에게 만든 앱을 고치게 하는 방법',order:'결론(행동 제안) → 이유 → 방법(사례) → 결론(행동 요청)',open:false},
+ {id:'crib',name:'크립',en:'CRIB',desc:'AI에게 어떤 앱을 만들어야 하는지 설명하는 방법',order:'문제 상황 → 손실 근거 → 결론(아이디어) → 이익 근거',open:false}
+];
+const SIZE={'일곱 살 동생':'dong','동생이':'dong','할머니':'halmeoni','할머니가':'halmeoni'};
+const WHY={P1:'무엇을 만들지가 없어요.',R:'누가, 왜 쓰는지가 없어요.',E:'무엇이 몇 개, 어떻게 되는지가 없어요.',P2:'언제 성공인지 기준이 없어요.'};
+const MISS={
+ P1:'첫 줄에 무엇을 만들지가 없어서, 엉뚱하게 양말 정리 앱이 만들어졌어요.',
+ R:'누가 쓰는지가 없어서 거인용처럼 버튼이 화면보다 크게 만들어졌어요.',
+ E:'예를 들어 어떻게 되는지가 없어서, 양말·돌멩이 같은 아무거나 들어갔어요.',
+ P2:'언제 성공인지가 없어서, 끝나지 않고 계속 만드는 중이에요.'
+};
+const parseSeg=t=>t.split(/(\{[a-z]+\})/).filter(Boolean).map(x=>/^\{[a-z]+\}$/.test(x)?{b:x.slice(1,-1)}:x);
+function hashSort(arr,seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;return arr.map(x=>{h=(h*1103515245+12345)>>>0;return [h,x]}).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+const QS=DATA.map((m,mi)=>{
+  const tt=m.tt||'아무거나 뽑기',tp=m.tp||['구름','양말 노래','코끼리 재채기'];
+  const eSay=m.kind==='quiz'?'문제 수가 없어서 문제가 천 개나 생겼어요.':m.kind==='check'?'무엇을 할지가 없어서 할 일이 백 개나 생겼어요.':'얼마나, 어떻게가 없어서 버튼이 백 개나 생겼어요.';
+  const say={P1:`무엇을 만들지 분명하지 않아서, 엉뚱하게 '${tt}' 앱이 만들어졌어요.`,R:'누가 쓰는지가 없어서 글자와 버튼이 개미 크기로 만들어졌어요.',E:eSay,P2:'성공 기준이 없어서 시키지 않은 노래 부르기와 날씨 보기가 붙었어요.'};
+  const pair={P1:m.P,R:[m.R[0],(mi%2?'왜냐하면 ':'')+m.R[1]],E:[m.E[0],['','예를 들면 ','구체적으로 말하면 '][mi%3]+m.E[1]],P2:m.Z},ids={P1:['a','e'],R:['f','b'],E:['c','g'],P2:['h','d']};
+  const blocks=[];
+  for(const k of KS){
+    blocks.push({id:ids[k][0],k,ok:1,seg:parseSeg(pair[k][0])});
+    blocks.push({id:ids[k][1],k,ok:0,seg:parseSeg(pair[k][1]),why:k==='E'&&m.kind==='quiz'?'몇 문제인지, 보기는 몇 개인지 없어요.':WHY[k],say:say[k]});
+  }
+  return {...m,wh:'prep',tt,tp,txt:m.txt||[],blocks:hashSort(blocks,m.id)};
+});
+const QBY=Object.fromEntries(QS.map(q=>[q.id,q]));
+const SKEY='sjlogic-v3';
+let DONE={};try{DONE=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){DONE={}}
+const saveDone=()=>{try{localStorage.setItem(SKEY,JSON.stringify(DONE))}catch(e){}};
+const VALS={};for(const q of QS)VALS[q.id]={...q.vals};
+
+let Q=null,V=null,S=[],LAST=null,shown=false,R=null,ST=null,TMID=0,suppress=false,D=null,TOPIC=TOPICS[0];
+const LOG=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fill=t=>String(t).replace(/\{([a-z]+)\}/g,(_,k)=>V[k]??'');
+const PIC='<svg class="pic" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#c9ece6"/><rect x="28" y="30" width="64" height="18" rx="5" fill="#ffd84a"/><rect x="28" y="50" width="64" height="16" rx="4" fill="#f7c1c1"/><rect x="28" y="68" width="64" height="16" rx="4" fill="#bcd6f4"/><rect x="28" y="86" width="64" height="16" rx="4" fill="#c3e5c4"/><rect x="36" y="46" width="12" height="6" rx="2" fill="#ffd84a"/><rect x="36" y="64" width="12" height="6" rx="2" fill="#f7c1c1"/><rect x="36" y="82" width="12" height="6" rx="2" fill="#bcd6f4"/></svg>';
+const byId=id=>Q.blocks.find(b=>b.id===id);
+
+/* ---------- warehouses and block tabs ---------- */
+function tabsHTML(w,topic,cur){
+  return '<div class="tabs" role="tablist">'+[1,2,3,4].map(n=>{
+    const q=w.open&&QS.find(x=>x.topic===topic&&x.slot===n);
+    if(!q)return `<button type="button" disabled><small>블록 ${n}</small>준비 중</button>`;
+    return `<button type="button" role="tab" data-q="${q.id}" class="${q.id===cur?'cur':''}${DONE[q.id]?' done':''}" aria-selected="${q.id===cur}"><small>블록 ${n}</small>${esc(q.tab)}</button>`;
+  }).join('')+'</div>';
+}
+function whHead(w,topic){return `<div class="whp">${w.name} <small>${w.en}</small> 조립 창고${topic?` <small>· ${esc(topic)}</small>`:''}</div><p class="whd">${esc(w.desc)}<span>문장 코딩 순서: ${esc(w.order)}</span></p>`}
+function renderHome(){
+  $('chips').innerHTML=TOPICS.map(t=>{const n=QS.filter(q=>q.topic===t&&DONE[q.id]).length;return `<button type="button" data-t="${t}" class="${TOPIC===t?'on':''}" aria-pressed="${TOPIC===t}">${t}${n?` <small>${n}/4</small>`:''}</button>`}).join('');
+  $('whs').innerHTML=WHS.map(w=>`<div class="wh">${whHead(w,TOPIC)}${tabsHTML(w,TOPIC,null)}</div>`).join('');
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TOPIC=b.dataset.t;renderHome()});
+$('whs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&!b.disabled)openQ(b.dataset.q)});
+$('shophead').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&!b.disabled&&b.dataset.q!==Q.id)openQ(b.dataset.q)});
+$('back').addEventListener('click',goHome);
+function stopTimer(){clearInterval(TMID);TMID=0}
+function goHome(){stopTimer();$('shop').hidden=true;$('home').hidden=false;document.body.classList.remove('shop-on');renderHome();scrollTo(0,0)}
+function openQ(id){
+  stopTimer();
+  Q=QBY[id];V=VALS[id];S=[];LAST=null;shown=false;R=null;TOPIC=Q.topic;
+  const w=WHS[0];
+  $('shophead').innerHTML=whHead(w,Q.topic)+tabsHTML(w,Q.topic,Q.id);
+  $('rule').innerHTML='<b>생각 순서</b><ol>'+KS.map(k=>`<li>${SL[k].q}</li>`).join('')+'</ol>';
+  $('bugs').innerHTML='<li class="ok"><b>아직</b>버그확인을 누르면 여기에 버그가 나와요.</li>';$('bugs').classList.remove('stale');
+  $('clear').innerHTML='';$('talk').innerHTML='';
+  $('home').hidden=true;$('shop').hidden=false;document.body.classList.add('shop-on');
+  renderMeter(null);idle('문장 블록을 붙이고<br>버그확인을 눌러 보세요');renderAll();renderLog();
+  scrollTo(0,0);
+}
+
+/* ---------- blocks ---------- */
+function field(k,bid){
+  if(Q.txt.includes(k))return `<input id="f-${bid}-${k}" data-b="${k}" value="${esc(V[k])}" aria-label="쉼표로 구분해 적기">`;
+  return `<select id="f-${bid}-${k}" data-b="${k}" aria-label="고르기">${Q.opts[k].map(o=>`<option${o===V[k]?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+}
+const segHTML=(b,live)=>b.seg.map(s=>typeof s==='string'?esc(s):live?field(s.b,b.id):'<u>'+esc(V[s.b])+'</u>').join('');
+const segText=b=>b.seg.map(s=>typeof s==='string'?s:V[s.b]).join('');
+const tagOf=b=>b.ok?SL[b.k].name:SL[b.k].name+'인 척';
+function renderTray(){
+  const list=Q.blocks.filter(b=>!S.includes(b.id));
+  $('tray').innerHTML=list.length?list.map(b=>`<button type="button" class="blk" data-id="${b.id}">${segHTML(b,false)}</button>`).join(''):'<p class="hint">상자가 비었어요.</p>';
+}
+function renderStack(){
+  const bad=shown&&LAST?new Set(LAST.bugs.map(x=>x.line)):new Set();
+  $('stack').innerHTML=S.length?S.map((id,i)=>{
+    const b=byId(id);
+    const pre=shown?(bad.has(i+1)?'<span class="bugpill">버그</span>':'<span class="okpill">OK</span>'):'';
+    const tag=shown?` <span class="tag k-${b.k}">${tagOf(b)}</span>`:'';
+    return `<div class="blk${bad.has(i+1)?' bug':''}" data-id="${id}"><span class="ln">${i+1}</span>${pre}${segHTML(b,true)}${tag}<span class="btns"><button type="button" data-up="${i}" aria-label="${i+1}번째 줄 위로">▲</button><button type="button" data-out="${i}" aria-label="${i+1}번째 줄 빼기">×</button></span></div>`;
+  }).join(''):'<div class="hole">여기에 문장 블록을 붙이세요</div>';
+}
+function renderPara(){
+  if(!S.length){$('para').textContent='블록을 붙이면 이어진 순서대로 글이 됩니다.';return}
+  if(!shown){$('para').textContent=S.map(id=>segText(byId(id))).join(' ');return}
+  const bad=new Set(LAST.bugs.map(x=>x.line));
+  $('para').innerHTML=S.map((id,i)=>{const b=byId(id);return `<span style="--c:${SL[b.k].c}"><sup>${tagOf(b)}</sup><span class="s${bad.has(i+1)?' bad':''}">${esc(segText(b))}</span></span>`}).join(' ');
+}
+function renderCount(){$('mcount').innerHTML=`조립 캔버스 <b>${S.length}</b>/4줄`}
+function renderAll(){renderTray();renderStack();renderPara();renderCount()}
+function changed(){
+  if(shown){shown=false;$('bugs').classList.add('stale');$('clear').innerHTML='';say('블록을 바꿨어요. 버그확인을 다시 눌러 보세요.')}
+  renderAll();
+}
+function say(t){$('msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>{$('msg').textContent=''},2800)}
+
+$('tray').addEventListener('click',e=>{
+  if(suppress){suppress=false;return}
+  const el=e.target.closest('.blk');if(!el)return;
+  S.push(el.dataset.id);changed();
+  if(innerWidth<=640)say(`조립 캔버스 ${S.length}번째 줄에 붙었어요.`);
+});
+$('stack').addEventListener('click',e=>{
+  const o=e.target.closest('[data-out]'),u=e.target.closest('[data-up]');
+  if(o){S.splice(+o.dataset.out,1);changed()}
+  else if(u){const i=+u.dataset.up;if(i>0){[S[i-1],S[i]]=[S[i],S[i-1]];changed()}}
+});
+$('stack').addEventListener('input',e=>{const b=e.target.dataset.b;if(b){V[b]=e.target.value;$('stack').querySelectorAll(`[data-b="${b}"]`).forEach(x=>{if(x!==e.target)x.value=V[b]});renderPara()}});
+
+function startDrag(e){
+  if(e.button>0||e.target.closest('select,input,.btns'))return;
+  const el=e.target.closest('.blk');if(!el)return;
+  const r=el.getBoundingClientRect();
+  D={el,id:el.dataset.id,from:el.closest('#stack')?'stack':'tray',x:e.clientX,y:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,g:null,idx:-1,ins:null};
+}
+$('tray').addEventListener('pointerdown',startDrag);
+$('stack').addEventListener('pointerdown',startDrag);
+window.addEventListener('pointermove',e=>{
+  if(!D)return;
+  if(!D.g){
+    if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<7)return;
+    D.g=D.el.cloneNode(true);D.g.classList.add('ghost');D.g.style.width=D.w+'px';document.body.appendChild(D.g);
+    if(D.from==='stack')D.el.style.display='none';else D.el.classList.add('lift');
+    D.ins=document.createElement('div');D.ins.className='ins';
+  }
+  e.preventDefault();
+  D.g.style.left=(e.clientX-D.ox)+'px';D.g.style.top=(e.clientY-D.oy)+'px';
+  const dr=$('dock').getBoundingClientRect();
+  if(!(e.clientX>=dr.left&&e.clientX<=dr.right&&e.clientY>=dr.top-20&&e.clientY<=dr.bottom+20)){D.ins.remove();D.idx=-1;return}
+  const items=[...$('stack').querySelectorAll('.blk')].filter(x=>x!==D.el);
+  let idx=items.length;
+  for(let i=0;i<items.length;i++){const r=items[i].getBoundingClientRect();if(e.clientY<r.top+r.height/2){idx=i;break}}
+  D.idx=idx;
+  const hole=$('stack').querySelector('.hole');if(hole)hole.remove();
+  $('stack').insertBefore(D.ins,items[idx]||null);
+},{passive:false});
+function endDrag(){
+  if(!D)return;
+  const d=D;D=null;
+  if(!d.g)return;
+  suppress=true;setTimeout(()=>{suppress=false},0);
+  d.g.remove();d.ins.remove();d.el.classList.remove('lift');d.el.style.display='';
+  const rest=S.filter(x=>x!==d.id);
+  if(d.idx>=0){rest.splice(d.idx,0,d.id);S=rest;changed()}
+  else if(d.from==='stack'){S=rest;changed();say('블록을 상자로 돌려보냈어요.')}
+  else renderAll();
+}
+window.addEventListener('pointerup',endDrag);
+window.addEventListener('pointercancel',endDrag);
+
+function resetAll(){S=[];changed()}
+$('reset').addEventListener('click',resetAll);
+$('mreset').addEventListener('click',resetAll);
+$('copy').addEventListener('click',async()=>{
+  const t=S.map(id=>segText(byId(id))).join(' ');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='복사했어요'}
+  catch(err){const r=document.createRange();r.selectNodeContents($('para'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='선택했어요. 복사해 쓰세요'}
+  setTimeout(()=>{$('copy').textContent='글 복사하기'},2000);
+});
+
+/* ---------- read the canvas line by line ---------- */
+function run(){
+  const st={},bugs=[];
+  KS.forEach((k,i)=>{
+    const n=i+1,q=SL[k].q,id=S[i];
+    if(!id){st[k]='empty';bugs.push({line:n,type:'빠진 줄',msg:`${n}번째 줄이 비어 있어요. 이 줄에는 '${q}'의 답이 들어가요.`});return}
+    const b=byId(id);
+    if(b.k!==k){st[k]='mis';bugs.push({line:n,type:'순서',msg:`${n}번째 줄에는 '${q}'의 답이 와야 해요. 이 문장은 '${SL[b.k].q}'의 답이에요.`});return}
+    if(!b.ok){st[k]='trap';bugs.push({line:n,type:'함정 문장',msg:`${n}번째 줄 "${segText(b)}"는 함정 문장이에요. ${b.why}`});return}
+    st[k]='ok';
+  });
+  for(let i=4;i<S.length;i++)bugs.push({line:i+1,type:'남는 줄',msg:`${i+1}번째 줄은 남는 줄이에요. 프렙은 네 줄이면 충분해요.`});
+  const trapOf=k=>byId(S[KS.indexOf(k)]);
+  const r={st,bugs,kind:Q.kind,title:Q.title,pool:[],size:'family',mode:'normal',btn:V.btn||'버튼',n:+(V.n||1),done:'ok',talk:[]};
+  const miss=k=>st[k]==='empty'||st[k]==='mis';
+  if(Q.txt.includes('items'))r.pool=V.items.split(/[,，、]/).map(s=>s.trim()).filter(Boolean).slice(0,10);
+  if(miss('P1')){r.kind='draw';r.title='양말 정리';r.pool=['흰 양말','줄무늬 양말','짝 잃은 양말'];r.btn='버튼';r.n=1;r.talk.push(MISS.P1)}
+  else if(st.P1==='trap'){r.kind='draw';r.title=Q.tt;r.pool=Q.tp.slice();r.btn='버튼';r.n=1;r.talk.push(trapOf('P1').say)}
+  if(st.R==='ok')r.size=SIZE[V.who]||'family';
+  else if(miss('R')){r.size='giant';r.talk.push(MISS.R)}
+  else{r.size='ant';r.talk.push(trapOf('R').say)}
+  if(miss('E')){r.mode='junk';if(st.P1==='ok')r.pool=['양말','돌멩이','숙제'];r.talk.push(MISS.E)}
+  else if(st.E==='trap'){r.mode='many';r.talk.push(trapOf('E').say)}
+  if(miss('P2')){r.done='wip';r.talk.push(MISS.P2)}
+  else if(st.P2==='trap'){r.done='extra';r.talk.push(trapOf('P2').say)}
+  if(!r.pool.length)r.pool=['?'];
+  r.n=Math.min(r.n,r.pool.length);
+  return r;
+}
+
+/* ---------- result apps ---------- */
+const secs=t=>{const m=/(\d+)\s*분/.exec(t),s=/(\d+)\s*초/.exec(t);return (m?+m[1]*60:0)+(s?+s[1]:0)};
+const mmss=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
+function frame(r,inner){
+  let h=`<div class="app sz-${r.size}"><div class="sbar"><span>9:41</span><span>AI가 만든 앱</span></div>`;
+  if(r.done==='wip')h+='<div class="wip"><span class="spin"></span>아직 만드는 중…</div>';
+  h+=`<div class="ttl">${esc(r.title)}</div>`+inner;
+  if(r.done==='extra')h+='<div class="extra"><button type="button" data-act="x">노래 부르기</button><button type="button" data-act="x">날씨 보기</button></div>';
+  return h+'</div>';
+}
+const okb=r=>r.done==='ok'&&!r.bugs.length?'<div class="okb">완성</div>':'';
+const hund=(act,label)=>'<div class="hund">'+Array.from({length:100},()=>`<button type="button" class="mini" data-act="${act}">${label}</button>`).join('')+'</div>';
+const doneText=r=>r.done==='ok'?esc(fill(Q.done)):'';
+function drawHTML(r){
+  const inner=`<div class="out" id="out">버튼을 눌러 보세요</div>`+(r.mode==='many'?hund('pick','눌러'):`<div class="pwrap"><button type="button" class="pick" data-act="pick">${esc(r.btn)}</button></div>`);
+  return frame(r,inner+okb(r));
+}
+function checkHTML(r){
+  const items=r.mode==='many'?Array.from({length:100},(_,i)=>'할 일 '+(i+1)):r.pool;
+  const all=items.every((_,i)=>ST.ck.has(i));
+  let inner=`<div class="clist${r.mode==='many'?' many':''}">${items.map((t,i)=>`<button type="button" class="pick${ST.ck.has(i)?' on':''}" data-act="chk" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
+  inner+=`<div class="out" id="out">${all?(doneText(r)||'다 눌렀는데 아무 일도 없어요.'):''}</div>`;
+  return frame(r,inner+(all?okb(r):''));
+}
+function nextQ(){
+  if(R.mode==='junk')return {q:'사과 + 양말 = ?',opts:['배','신발','7'],a:null};
+  const it=ST.list[(ST.i-1)%ST.list.length];
+  return {q:it[0],opts:[it[1],...it[2]].sort(()=>Math.random()-.5),a:it[1]};
+}
+function quizHTML(r){
+  const total=r.done==='wip'?null:r.mode==='many'?1000:Math.min(+(V.cnt||Q.qs.length),Q.qs.length);
+  if(total&&ST.i>total)return frame(r,`<div class="qq">끝!</div><div class="out">${total}문제 중 ${ST.right}개 맞았어요</div>`+okb(r));
+  const q=ST.cur;
+  return frame(r,`<div class="qnum">문제 ${ST.i} / ${total||'?'}</div><div class="qq">${esc(q.q)}</div><div class="pwrap">${q.opts.map(o=>`<button type="button" class="pick" data-act="ans" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div><div class="out" id="out">${esc(ST.fb||'')}</div>`);
+}
+function timerHTML(r){
+  const junk=r.mode==='junk';
+  const left=junk?'?:??':mmss(ST.left);
+  const fin=!junk&&ST.left<=0;
+  let inner=`<div class="big">${left}</div>`;
+  inner+=r.mode==='many'?hund('start','시작'):`<div class="pwrap"><button type="button" class="pick" data-act="start">${ST.on?'멈춤':'시작'}</button></div>`;
+  inner+=`<div class="out" id="out">${fin?(doneText(r)||'0이 됐는데 아무 일도 없어요.'):''}</div>`;
+  if(ST.fast&&!junk)inner+='<div class="sub">시범판이라 시간이 빨리 흘러요.</div>';
+  return frame(r,inner+(fin?okb(r):''));
+}
+function counterHTML(r){
+  const junk=r.mode==='junk',unit=junk?' 켤레':Q.unit,goal=junk?null:+V.goal,step=Q.step||1;
+  const fin=goal&&ST.n>=goal;
+  let inner=`<div class="big">${ST.n}<small style="font-size:.4em">${esc(unit)}</small></div><div class="sub">${goal?`목표 ${goal}${esc(unit)}`:'목표가 없어요'}</div>`;
+  inner+=r.mode==='many'?hund('inc','+'+step):`<div class="pwrap"><button type="button" class="pick" data-act="inc">${junk?'양말 +1':'+'+step}</button></div>`;
+  inner+=`<div class="out" id="out">${fin?(doneText(r)||'목표에 닿았는데 아무 일도 없어요.'):''}</div>`;
+  return frame(r,inner+(fin?okb(r):''));
+}
+function paint(){const f={draw:drawHTML,check:checkHTML,quiz:quizHTML,timer:timerHTML,counter:counterHTML}[R.kind];$('phone').innerHTML=f(R)}
+function initState(r){
+  stopTimer();ST={ck:new Set(),i:1,right:0,fb:'',n:0,on:false};
+  if(r.kind==='quiz'){ST.list=Q.qs.slice().sort(()=>Math.random()-.5);ST.cur=nextQ()}
+  if(r.kind==='timer'){ST.total=secs(V.t||'');ST.left=ST.total;ST.fast=ST.total>10;ST.step=Math.max(1,Math.ceil(ST.total/10))}
+}
+$('phone').addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a||!R)return;
+  const out=$('out'),act=a.dataset.act;
+  if(act==='x'){if(out)out.textContent='덤 기능이에요. 시키지 않았지만요!';return}
+  if(act==='chk'){const i=+a.dataset.i;ST.ck.has(i)?ST.ck.delete(i):ST.ck.add(i);paint();return}
+  if(act==='inc'){ST.n+=(R.mode==='junk'?1:(Q.step||1));paint();return}
+  if(act==='start'){
+    if(R.mode==='junk'){if(out)out.textContent='얼마 동안인지 정해지지 않았어요.';return}
+    if(ST.left<=0)ST.left=ST.total;
+    if(ST.on){stopTimer();ST.on=false;paint();return}
+    ST.on=true;paint();
+    TMID=setInterval(()=>{ST.left=Math.max(0,ST.left-ST.step);if(ST.left<=0){stopTimer();ST.on=false}paint()},1000);
+    return;
+  }
+  if(act==='ans'){
+    const q=ST.cur;
+    if(q.a===null)ST.fb='정답이 없는 문제예요.';
+    else if(a.dataset.v===q.a){ST.right++;ST.fb='맞았어요!'}
+    else ST.fb=`틀렸어요. 정답은 ${q.a}`;
+    ST.i++;ST.cur=nextQ();paint();return;
+  }
+  const p=R.pool.slice(),got=[];
+  while(got.length<R.n&&p.length)got.push(p.splice(Math.floor(Math.random()*p.length),1)[0]);
+  if(out)out.innerHTML=R.size==='dong'?got.map(g=>`<span class="chip"><i>${esc(g.charAt(0))}</i>${esc(g)}</span>`).join(''):esc(got.join(', '));
+});
+
+function renderMeter(r){
+  $('score').innerHTML=r?`${r.bugs.length}<small>버그</small>`:'–';
+  $('segs').innerHTML=KS.map((k,i)=>{
+    const s=r?r.st[k]:'';
+    return `<div class="seg ${s==='ok'?'ok':s?'on':''}">${i+1}번째 줄<br>${{ok:'통과',empty:'빠짐',mis:'순서',trap:'함정','':''}[s]}</div>`;
+  }).join('');
+}
+function renderLog(){$('log').innerHTML=LOG.length?LOG.slice(-10).map(x=>`<li>${esc(x)}</li>`).join(''):'<li>아직 없음</li>'}
+function idle(t,busy){$('phone').innerHTML=`<div class="idle${busy?' busy':''}">${PIC}<p>${t}</p></div>`}
+
+function make(){
+  stopTimer();
+  const r=run();
+  const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  idle('한 줄씩 읽는 중…',true);$('talk').innerHTML='';$('run').disabled=$('mrun').disabled=true;
+  if(innerWidth<=640)$('dock').scrollIntoView({behavior:fast?'auto':'smooth',block:'start'});
+  setTimeout(()=>{
+    R=LAST=r;shown=true;$('run').disabled=$('mrun').disabled=false;
+    initState(r);
+    $('bugs').classList.remove('stale');
+    $('bugs').innerHTML=r.bugs.length?r.bugs.map(x=>`<li><b>${x.type} 버그</b>${esc(x.msg)}</li>`).join(''):'<li class="ok"><b>버그 0개</b>네 줄이 모두 제자리에 있어요. 프렙 코딩 완성!</li>';
+    renderAll();paint();renderMeter(r);
+    $('talk').innerHTML=r.talk.length?r.talk.map(t=>`<li>${esc(t)}</li>`).join(''):'<li>쓴 그대로 만들어졌어요. 직접 눌러 보세요!</li>';
+    LOG.push(`${Q.topic} 블록${Q.slot} 버그 ${r.bugs.length}`);renderLog();
+    if(!r.bugs.length){
+      DONE[Q.id]=1;saveDone();
+      $('shophead').innerHTML=whHead(WHS[0],Q.topic)+tabsHTML(WHS[0],Q.topic,Q.id);
+      const next=QS.find(q=>q.topic===Q.topic&&q.slot>Q.slot&&!DONE[q.id])||QS.find(q=>q.topic===Q.topic&&!DONE[q.id]);
+      $('clear').innerHTML=`<div class="clear"><b>블록 ${Q.slot} 완성!</b><p>${next?`다음은 블록 ${next.slot} '${esc(next.tab)}'예요.`:`'${esc(Q.topic)}' 영역의 프렙 블록을 모두 만들었어요. 다른 영역도 골라 보세요.`}</p><button type="button" ${next?`data-go="${next.id}"`:'data-home="1"'}>${next?`블록 ${next.slot}로`:'영역 고르기'}</button></div>`;
+    }
+  },fast?0:900);
+}
+$('run').addEventListener('click',make);
+$('mrun').addEventListener('click',make);
+$('clear').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'),h=e.target.closest('[data-home]');
+  if(g)openQ(g.dataset.go);
+  if(h)goHome();
+});
+
+renderHome();
+
+}
