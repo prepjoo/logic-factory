@@ -2,9 +2,9 @@
 const KS=['P1','R','E','P2'];
 const SL={P1:{name:'주장',q:'무엇을 만들까?',c:'var(--red)'},R:{name:'근거',q:'누가, 왜 쓸까?',c:'var(--blue)'},E:{name:'증명',q:'예를 들면 어떻게 될까?',c:'var(--green)'},P2:{name:'다시 주장',q:'언제 성공일까?',c:'var(--red)'}};
 const WHS=[
- {id:'prep',name:'프렙',en:'PREP',desc:'AI에게 만들고 싶은 앱의 기능을 설명하는 방법',order:'결론(주장) → 근거 → 증명(사례) → 결론(다시 주장)',open:true},
- {id:'awha',name:'아하',en:'AWHA',desc:'AI에게 만든 앱을 고치게 하는 방법',order:'결론(행동 제안) → 이유 → 방법(사례) → 결론(행동 요청)',open:false},
- {id:'crib',name:'크립',en:'CRIB',desc:'AI에게 어떤 앱을 만들어야 하는지 설명하는 방법',order:'문제 상황 → 손실 근거 → 결론(아이디어) → 이익 근거',open:false}
+ {id:'prep',verb:'만들어 줘',steps:['주장','근거','증명','다시 주장'],name:'프렙',en:'PREP',desc:'AI에게 만들고 싶은 앱의 기능을 설명하는 방법',order:'결론(주장) → 근거 → 증명(사례) → 결론(다시 주장)',open:true},
+ {id:'awha',verb:'고쳐 줘',steps:['행동','이유','방법','다시 행동'],name:'아하',en:'AWHA',desc:'AI에게 만든 앱을 고치게 하는 방법',order:'결론(행동 제안) → 이유 → 방법(사례) → 결론(행동 요청)',open:false},
+ {id:'crib',verb:'뭘 만들까',steps:['상황','손실','아이디어','이익'],name:'크립',en:'CRIB',desc:'AI에게 어떤 앱을 만들어야 하는지 설명하는 방법',order:'문제 상황 → 손실 근거 → 결론(아이디어) → 이익 근거',open:false}
 ];
 const SIZE={'일곱 살 동생':'dong','동생이':'dong','할머니':'halmeoni','할머니가':'halmeoni'};
 const WHY={P1:'무엇을 만들지가 없어요.',R:'누가, 왜 쓰는지가 없어요.',E:'무엇이 몇 개, 어떻게 되는지가 없어요.',P2:'언제 성공인지 기준이 없어요.'};
@@ -51,9 +51,34 @@ function tabsHTML(w,topic,cur){
   }).join('')+'</div>';
 }
 function whHead(w,topic){return `<div class="whp">${w.name} <small>${w.en}</small> 조립 창고${topic?` <small>· ${esc(topic)}</small>`:''}</div><p class="whd">${esc(w.desc)}<span>문장 코딩 순서: ${esc(w.order)}</span></p>`}
+const ICON={
+ '간식':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="20" r="14"/><circle cx="14" cy="16" r="1.6" fill="currentColor"/><circle cx="24" cy="13" r="1.6" fill="currentColor"/><circle cx="25" cy="24" r="1.6" fill="currentColor"/><circle cx="16" cy="26" r="1.6" fill="currentColor"/></svg>',
+ '생활':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M7 19 20 8l13 11v13H7z"/><path d="M17 32v-8h6v8"/></svg>',
+ '공부':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M20 12c-4-3-9-3-13-2v20c4-1 9-1 13 2 4-3 9-3 13-2V10c-4-1-9-1-13 2z"/><path d="M20 12v20"/></svg>',
+ '운동':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="20" r="13"/><path d="M8 16c8 3 16 3 24 0M8 24c8-3 16-3 24 0"/><path d="M20 7v26"/></svg>',
+ '반려동물':'<svg viewBox="0 0 40 40" fill="currentColor"><ellipse cx="20" cy="26" rx="8" ry="6.5"/><circle cx="11" cy="17" r="3.2"/><circle cx="17" cy="11" r="3.2"/><circle cx="23" cy="11" r="3.2"/><circle cx="29" cy="17" r="3.2"/></svg>',
+ '놀이':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="8" y="8" width="24" height="24" rx="5"/><g fill="currentColor" stroke="none"><circle cx="15" cy="15" r="2"/><circle cx="25" cy="25" r="2"/><circle cx="20" cy="20" r="2"/></g></svg>',
+ '환경':'<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 31C9 17 18 9 32 9c0 14-8 23-22 22z"/><path d="M9 31 22 18"/></svg>'
+};
+const LOCK='<svg viewBox="0 0 28 28" fill="none" stroke="#1A1F36" stroke-width="2.4" stroke-linejoin="round"><rect x="5" y="12" width="18" height="12" rx="3"/><path d="M9 12V9a5 5 0 0 1 10 0v3"/></svg>';
+const ROOF='<svg class="roof" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V18L50 0v18L100 0v18L150 0v18L200 0v18L250 0v18L300 0v34z" fill="currentColor"/></svg>';
+const doneIn=(wid,topic)=>QS.filter(q=>q.wh===wid&&q.topic===topic&&DONE[q.id]).length;
 function renderHome(){
-  $('chips').innerHTML=TOPICS.map(t=>{const n=QS.filter(q=>q.topic===t&&DONE[q.id]).length;return `<button type="button" data-t="${t}" class="${TOPIC===t?'on':''}" aria-pressed="${TOPIC===t}">${t}${n?` <small>${n}/4</small>`:''}</button>`}).join('');
-  $('whs').innerHTML=WHS.map(w=>`<div class="wh">${whHead(w,TOPIC)}${tabsHTML(w,TOPIC,null)}</div>`).join('');
+  $('chips').innerHTML=TOPICS.map(t=>{const n=QS.filter(q=>q.topic===t&&DONE[q.id]).length;return `<button type="button" class="acard${TOPIC===t?' on':''}" data-t="${t}" aria-pressed="${TOPIC===t}">${ICON[t]||''}<span>${t}</span><span class="ap">${n?`${n}/4 완성`:'시작 전'}</span></button>`}).join('');
+  $('whtitle').textContent=`'${TOPIC}' 영역의 조립 창고`;
+  $('whs').innerHTML=WHS.map((w,wi)=>{
+    const prev=wi?WHS[wi-1]:null,pd=prev?doneIn(prev.id,TOPIC):4;
+    let body;
+    if(pd<4){
+      body=`<div class="shut">${LOCK}<p>${prev.name} 창고에서 블록 4개를 완성하면 열려요.</p><div class="meter2" aria-label="${prev.name} ${pd}/4 완성">${[0,1,2,3].map(k=>`<i class="${k<pd?'f':''}"></i>`).join('')}</div></div>`;
+    }else if(!w.open){
+      body=`<div class="shut">${LOCK}<p>${prev.name} 창고를 모두 완성했어요! 이 창고의 블록은 다음 업데이트에서 열려요.</p></div>`;
+    }else{
+      body='<div class="bgrid">'+[1,2,3,4].map(n=>{const q=QS.find(x=>x.wh===w.id&&x.topic===TOPIC&&x.slot===n);if(!q)return '';const d=DONE[q.id];return `<button type="button" class="bk${d?' done':''}" data-q="${q.id}"><small>블록 ${n}</small>${esc(q.tab)}${d?'<span class="st">완성</span>':''}</button>`}).join('')+'</div>';
+    }
+    const locked=pd<4||!w.open;
+    return `<article class="wh2 c-${w.id}${locked?' locked':''}">${ROOF}<div class="whb"><div class="whn"><b>${w.name}</b><span>${w.en}</span><em class="whv" style="font-style:normal">${w.verb}</em></div><p class="whdesc">${esc(w.desc)}</p><ol class="word" aria-label="문장 코딩 순서">${w.steps.map(s=>`<li>${s}</li>`).join('')}</ol>${body}</div></article>`;
+  }).join('');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TOPIC=b.dataset.t;renderHome()});
 $('whs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b&&!b.disabled)openQ(b.dataset.q)});

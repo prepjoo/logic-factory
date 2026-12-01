@@ -6,22 +6,55 @@
 <title>삼지작법 논리공장</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261202a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#FFD84A">
 
 </head>
 <body>
 
 <div id="home">
-  <div class="wrap">
-    <div class="titlerow"><h1 class="plate">삼지작법 논리공장</h1></div>
-    <p class="lead">논리공장은 <b>엔트리</b>, <b>스크래치</b>와 비슷한 방법으로 블록을 연결해서 <b>생각을 코딩</b>하는 프로그램입니다. 아래에서 생각 코딩 영역을 고르면, 그 영역의 조립 창고 블록들이 만들어져요.</p>
-    <div class="chips" id="chips" aria-label="생각 코딩 영역"></div>
-    <div id="whs"></div>
-    <p class="howto">블록 하나를 골라 들어가세요. 문장 블록을 생각 순서대로 조립하고 '버그확인'을 누르면, 틀린 곳(버그)을 알려 줘요.</p>
-  </div>
+  <header class="hero">
+    <div class="hin">
+      <div class="htext">
+        <h1 class="logo">삼지작법<br>논리공장</h1>
+        <p class="hlead">문장 블록을 이어 붙여 생각을 코딩해요. 잘 조립한 글은 AI가 원하는 앱을 만들 수 있게 하는 설계도가 돼요.</p>
+        <ol class="hsteps" aria-label="하는 순서">
+          <li><b>1</b>영역 고르기</li>
+          <li><b>2</b>블록 고르기</li>
+          <li><b>3</b>조립하고 버그확인</li>
+        </ol>
+      </div>
+      <div class="hpic"><svg class="belt" viewBox="0 0 520 300" role="img" aria-label="문장 블록이 쌓여 컨베이어를 타고 공장으로 들어가는 그림">
+  <defs>
+    <g id="bk"><path d="M0 6a6 6 0 0 1 6-6h14v5h22v-5h46a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H42v5H20v-5H6a6 6 0 0 1-6-6z"/></g>
+  </defs>
+  <path d="M332 92l30-26v26l30-26v26l30-26v26l30-26v26h48v168H332z" fill="#1A1F36"/>
+  <rect x="352" y="132" width="36" height="34" rx="4" fill="#FFD84A"/><rect x="404" y="132" width="36" height="34" rx="4" fill="#FFD84A"/><rect x="456" y="132" width="36" height="34" rx="4" fill="#FFD84A" opacity=".55"/>
+  <path d="M372 260v-62a8 8 0 0 1 8-8h52a8 8 0 0 1 8 8v62z" fill="#2B3254"/>
+  <g fill="#2B3254" opacity=".9"><path d="M372 198h68v6h-68zM372 212h68v6h-68zM372 226h68v6h-68zM372 240h68v6h-68z"/></g>
+  <rect x="470" y="34" width="22" height="58" fill="#1A1F36"/>
+  <g fill="#fff" opacity=".9"><circle cx="486" cy="22" r="9"/><circle cx="500" cy="12" r="6"/><circle cx="508" cy="2" r="4"/></g>
+  <rect x="6" y="254" width="386" height="22" rx="11" fill="#1A1F36"/>
+  <g fill="#FFD84A"><circle cx="30" cy="265" r="6"/><circle cx="90" cy="265" r="6"/><circle cx="150" cy="265" r="6"/><circle cx="210" cy="265" r="6"/><circle cx="270" cy="265" r="6"/><circle cx="330" cy="265" r="6"/></g>
+  <g class="ride">
+    <g transform="translate(24 120)"><use href="#bk" fill="#fff" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="32" fill="#F7A8A8" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="64" fill="#A9CBF5" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="96" fill="#AEDDB0" stroke="#1A1F36" stroke-width="3"/></g>
+    <g transform="translate(150 152)"><use href="#bk" fill="#fff" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="32" fill="#F7A8A8" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="64" fill="#A9CBF5" stroke="#1A1F36" stroke-width="3"/></g>
+    <g transform="translate(262 184)"><use href="#bk" fill="#fff" stroke="#1A1F36" stroke-width="3"/><use href="#bk" y="32" fill="#F7A8A8" stroke="#1A1F36" stroke-width="3"/></g>
+  </g>
+</svg></div>
+    </div>
+  </header>
+  <section class="hsec">
+    <h2>무엇에 쓰는 앱을 만들어 볼까요?</h2>
+    <div class="acards" id="chips" aria-label="생각 코딩 영역"></div>
+  </section>
+  <section class="hsec">
+    <h2 id="whtitle"></h2>
+    <p class="whlead">프렙 창고에서 시작해요. 창고 하나의 블록 4개를 모두 완성하면 다음 창고 문이 열려요.</p>
+    <div class="whgrid" id="whs"></div>
+  </section>
 </div>
 
 <div id="shop" hidden>
@@ -80,8 +113,8 @@
 </div>
 <p class="foot">시범판입니다. 'AI가 만든 앱' 화면은 정해진 규칙으로 보여 주는 예시이며, 실제 AI를 부르지 않습니다. 완성 표시는 이 기기의 브라우저에만 저장됩니다.</p>
 
-<script src="data.js?v=20261201a"></script>
-<script src="app.js?v=20261201a"></script>
-
+<script src="data.js?v=20261202a"></script>
+<script src="app.js?v=20261202a"></script>
+</script>
 </body>
 </html>
