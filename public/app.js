@@ -77,7 +77,7 @@ function renderHome(){
       body='<div class="bgrid">'+[1,2,3,4].map(n=>{const q=QS.find(x=>x.wh===w.id&&x.topic===TOPIC&&x.slot===n);if(!q)return '';const d=DONE[q.id];return `<button type="button" class="bk${d?' done':''}" data-q="${q.id}"><small>블록 ${n}</small>${esc(q.tab)}${d?'<span class="st">완성</span>':''}</button>`}).join('')+'</div>';
     }
     const locked=pd<4||!w.open;
-    return `<article class="wh2 c-${w.id}${locked?' locked':''}">${ROOF}<div class="whb"><div class="whn"><b>${w.name}</b><span>${w.en}</span><em class="whv" style="font-style:normal">${w.verb}</em></div><p class="whdesc">${esc(w.desc)}</p><ol class="word" aria-label="문장 코딩 순서">${w.steps.map(s=>`<li>${s}</li>`).join('')}</ol>${body}</div></article>`;
+    return `<article class="wh2 c-${w.id}${locked?' locked':''}"><div class="cap" aria-hidden="true">${w.en.split('').map(ch=>`<i>${ch}</i>`).join('')}</div><div class="whb"><div class="whn"><b>${w.name}</b><span>${w.en}</span><em class="whv" style="font-style:normal">${w.verb}</em></div><p class="whdesc">${esc(w.desc)}</p><ol class="word" aria-label="문장 코딩 순서">${w.steps.map(s=>`<li>${s}</li>`).join('')}</ol>${body}</div></article>`;
   }).join('');
 }
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;TOPIC=b.dataset.t;renderHome()});
