@@ -1,9 +1,9 @@
 {
-const KS=['P1','R','E','P2'];
-const SL={P1:{name:'주장',q:'무엇을 만들까?',c:'var(--red)'},R:{name:'근거',q:'누가, 왜 쓸까?',c:'var(--blue)'},E:{name:'증명',q:'예를 들면 어떻게 될까?',c:'var(--green)'},P2:{name:'다시 주장',q:'언제 성공일까?',c:'var(--red)'}};
+const PKS=['P1','R','E','P2'];
+const PSL={P1:{name:'주장',q:'무엇을 만들까?',c:'var(--red)'},R:{name:'근거',q:'누가, 왜 쓸까?',c:'var(--blue)'},E:{name:'증명',q:'예를 들면 어떻게 될까?',c:'var(--green)'},P2:{name:'다시 주장',q:'언제 성공일까?',c:'var(--red)'}};
 const WHS=[
  {id:'prep',verb:'만들어 줘',steps:['주장','근거','증명','다시 주장'],name:'프렙',en:'PREP',desc:'AI에게 만들고 싶은 앱의 기능을 설명하는 방법',order:'결론(주장) → 근거 → 증명(사례) → 결론(다시 주장)',open:true},
- {id:'awha',verb:'고쳐 줘',steps:['행동','이유','방법','다시 행동'],name:'아하',en:'AWHA',desc:'AI에게 만든 앱을 고치게 하는 방법',order:'결론(행동 제안) → 이유 → 방법(사례) → 결론(행동 요청)',open:false},
+ {id:'awha',verb:'고쳐 줘',steps:['행동','이유','방법','다시 행동'],name:'아하',en:'AWHA',desc:'AI에게 만든 앱을 고치게 하는 방법',order:'결론(행동 제안) → 이유 → 방법(사례) → 결론(행동 요청)',open:true},
  {id:'crib',verb:'뭘 만들까',steps:['상황','손실','아이디어','이익'],name:'크립',en:'CRIB',desc:'AI에게 어떤 앱을 만들어야 하는지 설명하는 방법',order:'문제 상황 → 손실 근거 → 결론(아이디어) → 이익 근거',open:false}
 ];
 const SIZE={'일곱 살 동생':'dong','동생이':'dong','할머니':'halmeoni','할머니가':'halmeoni'};
@@ -22,12 +22,67 @@ const QS=DATA.map((m,mi)=>{
   const say={P1:`무엇을 만들지 분명하지 않아서, 엉뚱하게 '${tt}' 앱이 만들어졌어요.`,R:'누가 쓰는지가 없어서 글자와 버튼이 개미 크기로 만들어졌어요.',E:eSay,P2:'성공 기준이 없어서 시키지 않은 노래 부르기와 날씨 보기가 붙었어요.'};
   const pair={P1:m.P,R:[m.R[0],(mi%2?'왜냐하면 ':'')+m.R[1]],E:[m.E[0],['','예를 들면 ','구체적으로 말하면 '][mi%3]+m.E[1]],P2:m.Z},ids={P1:['a','e'],R:['f','b'],E:['c','g'],P2:['h','d']};
   const blocks=[];
-  for(const k of KS){
+  for(const k of PKS){
     blocks.push({id:ids[k][0],k,ok:1,seg:parseSeg(pair[k][0])});
     blocks.push({id:ids[k][1],k,ok:0,seg:parseSeg(pair[k][1]),why:k==='E'&&m.kind==='quiz'?'몇 문제인지, 보기는 몇 개인지 없어요.':WHY[k],say:say[k]});
   }
   return {...m,wh:'prep',tt,tp,txt:m.txt||[],blocks:hashSort(blocks,m.id)};
 });
+
+/* ---------- 아하 창고: 프렙에서 만든 앱의 고장을 고치게 하기 ---------- */
+const AKS=['A1','W','H','A2'];
+const ASL={A1:{name:'행동',q:'무엇을 고칠까?',c:'var(--red)'},W:{name:'이유',q:'왜 고쳐야 할까?',c:'var(--blue)'},H:{name:'방법',q:'어떻게, 얼마나 고칠까?',c:'var(--blue)'},A2:{name:'다시 행동',q:'무엇은 그대로 두고, 무엇부터 고칠까?',c:'var(--red)'}};
+const AWHY={A1:'무엇을 고칠지가 없어요.',W:'무엇이 문제인지가 없어요.',H:'어떻게, 얼마나 고칠지가 없어요.',A2:'무엇은 그대로 둘지가 없어요.'};
+const ASAY={A1:'무엇을 고칠지가 없어서, 엉뚱하게 제목 색만 바뀌었어요. 고장은 그대로예요.',W:'무엇이 문제인지가 없어서, 고장 위에 "문제없어요!" 스티커만 붙였어요.',H:'얼마나 고칠지가 없어서, 너무 많이 고쳐 글자와 버튼이 화면보다 커졌어요.',A2:'무엇은 그대로 둘지가 없어서, 잘 되던 제목과 버튼까지 바뀌었어요.'};
+const DEFECT={draw:'repeat',quiz:'nofb',check:'tiny',timer:'silent',counter:'step'};
+function awText(p){
+  const t=p.title,v=p.vals,first=(v.items||'').split(/[,，、]/)[0].trim();
+  const s=p.step||1,u=p.unit||'',done=String(p.done||'').replace(/\{([a-z]+)\}/g,(_,k)=>v[k]??'');
+  return {
+   repeat:{sym:`뽑을 때마다 '${first}'만 연달아 나와요.`,
+    A1:[`${t}에서 같은 게 연달아 나오지 않게 바꿔 줘.`,'앱이 좀 이상해, 고쳐 줘.'],
+    W:[`지금 '${first}'만 세 번 연속 나와서 뽑는 재미가 없기 때문이야.`,'뽑기는 원래 재밌어야 하니까.'],
+    H:['방금 나온 것은 다음 한 번은 빼고 뽑아 줘.','더 좋게 해 줘.'],
+    A2:['버튼과 목록은 그대로 두고, 이것부터 고쳐 줘.','전부 새로 만들어 줘.']},
+   nofb:{sym:'보기를 눌러도 맞았는지 틀렸는지 알려 주지 않아요.',
+    A1:[`${t}에서 맞았는지 틀렸는지 알려 주게 바꿔 줘.`,'퀴즈가 이상해, 고쳐 줘.'],
+    W:['지금은 보기를 눌러도 아무 말이 없어서 내가 맞혔는지 모르기 때문이야.','퀴즈는 원래 어려우니까.'],
+    H:['보기를 누르면 바로 아래에 "맞았어요!"나 "틀렸어요. 정답은 ○○"를 보여 줘.','알아서 잘 알려 줘.'],
+    A2:['문제와 보기는 그대로 두고, 이것부터 고쳐 줘.','다른 것도 다 바꿔 줘.']},
+   tiny:{sym:'글자가 너무 작아서 읽을 수가 없어요.',
+    A1:[`${t}의 글자를 크게 바꿔 줘.`,'글자가 마음에 안 들어.'],
+    W:['지금 글자가 개미만 해서 목록을 읽을 수가 없기 때문이야.','글자는 원래 잘 보여야 하니까.'],
+    H:['글자와 버튼을 지금의 두 배 크기로 키워 줘.','엄청 크게 해 줘.'],
+    A2:['목록과 체크 기능은 그대로 두고, 글자 크기부터 고쳐 줘.','전부 새로 만들어 줘.']},
+   silent:{sym:'0이 돼도 끝났다는 말이 없어요.',
+    A1:[`${t}에서 0이 되면 끝났다고 알려 주게 바꿔 줘.`,'타이머가 이상해, 고쳐 줘.'],
+    W:['지금은 0이 돼도 아무 말이 없어서 끝난 줄 모르기 때문이야.','타이머는 원래 중요하니까.'],
+    H:[`0이 되면 화면에 "${done}"라고 크게 보여 줘.`,'끝나면 뭔가 해 줘.'],
+    A2:['시작 버튼과 시간은 그대로 두고, 이것부터 고쳐 줘.','다른 것도 다 바꿔 줘.']},
+   step:{sym:`한 번 누를 때마다 ${s*10}${u}씩 올라가요.`,
+    A1:[`${t}에서 한 번 누르면 ${s}${u}씩 올라가게 바꿔 줘.`,'숫자가 이상해, 고쳐 줘.'],
+    W:[`지금은 한 번 누르면 ${s*10}${u}씩 올라가서 숫자가 맞지 않기 때문이야.`,'숫자는 원래 정확해야 하니까.'],
+    H:[`"+${s}" 버튼을 한 번 누르면 정확히 ${s}${u}만 더해 줘.`,'숫자를 잘 세게 해 줘.'],
+    A2:['목표와 완성 메시지는 그대로 두고, 이것부터 고쳐 줘.','전부 새로 만들어 줘.']}
+  }[DEFECT[p.kind]];
+}
+const AWQ=QS.filter(q=>q.wh==='prep').map((p,mi)=>{
+  const T=awText(p),ids={A1:['a','e'],W:['f','b'],H:['c','g'],A2:['h','d']};
+  const wpre=['왜냐하면 ','그 이유는 ',''][mi%3],hpre=['구체적으로 말하면 ','','예를 들면 '][mi%3];
+  const blocks=[];
+  for(const k of AKS){
+    let ok=T[k][0],bad=T[k][1];
+    if(k==='W')ok=wpre+ok;
+    if(k==='H')ok=hpre+ok;
+    if(k==='W'&&mi%2)bad='왜냐하면 '+bad;
+    if(k==='H'&&mi%2===0)bad='구체적으로 말하면 '+bad;
+    blocks.push({id:ids[k][0],k,ok:1,seg:[ok]});
+    blocks.push({id:ids[k][1],k,ok:0,seg:[bad],why:AWHY[k],say:ASAY[k]});
+  }
+  return {...p,id:'w'+p.id,wh:'awha',tab:p.tab+' 고치기',defect:DEFECT[p.kind],sym:T.sym,txt:[],opts:{},blocks:hashSort(blocks,'w'+p.id)};
+});
+QS.push(...AWQ);
+let KS=PKS,SL=PSL;
 const QBY=Object.fromEntries(QS.map(q=>[q.id,q]));
 const SKEY='sjlogic-v3';
 let DONE={};try{DONE=JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){DONE={}}
@@ -45,7 +100,7 @@ const byId=id=>Q.blocks.find(b=>b.id===id);
 /* ---------- warehouses and block tabs ---------- */
 function tabsHTML(w,topic,cur){
   return '<div class="tabs" role="tablist">'+[1,2,3,4].map(n=>{
-    const q=w.open&&QS.find(x=>x.topic===topic&&x.slot===n);
+    const q=w.open&&QS.find(x=>x.wh===w.id&&x.topic===topic&&x.slot===n);
     if(!q)return `<button type="button" disabled><small>블록 ${n}</small>준비 중</button>`;
     return `<button type="button" role="tab" data-q="${q.id}" class="${q.id===cur?'cur':''}${DONE[q.id]?' done':''}" aria-selected="${q.id===cur}"><small>블록 ${n}</small>${esc(q.tab)}</button>`;
   }).join('')+'</div>';
@@ -64,7 +119,7 @@ const LOCK='<svg viewBox="0 0 28 28" fill="none" stroke="#1A1F36" stroke-width="
 const ROOF='<svg class="roof" viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V18L50 0v18L100 0v18L150 0v18L200 0v18L250 0v18L300 0v34z" fill="currentColor"/></svg>';
 const doneIn=(wid,topic)=>QS.filter(q=>q.wh===wid&&q.topic===topic&&DONE[q.id]).length;
 function renderHome(){
-  $('chips').innerHTML=TOPICS.map(t=>{const n=QS.filter(q=>q.topic===t&&DONE[q.id]).length;return `<button type="button" class="acard${TOPIC===t?' on':''}" data-t="${t}" aria-pressed="${TOPIC===t}">${ICON[t]||''}<span>${t}</span><span class="ap">${n?`${n}/4 완성`:'시작 전'}</span></button>`}).join('');
+  $('chips').innerHTML=TOPICS.map(t=>{const n=QS.filter(q=>q.topic===t&&DONE[q.id]).length,tot=QS.filter(q=>q.topic===t).length;return `<button type="button" class="acard${TOPIC===t?' on':''}" data-t="${t}" aria-pressed="${TOPIC===t}">${ICON[t]||''}<span>${t}</span><span class="ap">${n?`${n}/${tot} 완성`:'시작 전'}</span></button>`}).join('');
   $('whtitle').textContent=`'${TOPIC}' 영역의 조립 창고`;
   $('whs').innerHTML=WHS.map((w,wi)=>{
     const prev=wi?WHS[wi-1]:null,pd=prev?doneIn(prev.id,TOPIC):4;
@@ -89,13 +144,16 @@ function goHome(){stopTimer();$('shop').hidden=true;$('home').hidden=false;docum
 function openQ(id){
   stopTimer();
   Q=QBY[id];V=VALS[id];S=[];LAST=null;shown=false;R=null;TOPIC=Q.topic;
-  const w=WHS[0];
-  $('shophead').innerHTML=whHead(w,Q.topic)+tabsHTML(w,Q.topic,Q.id);
+  const w=WHS.find(x=>x.id===Q.wh);
+  KS=Q.wh==='awha'?AKS:PKS;SL=Q.wh==='awha'?ASL:PSL;
+  $('shophead').innerHTML=whHead(w,Q.topic)+tabsHTML(w,Q.topic,Q.id)+(Q.sym?`<p class="bugcard"><b>고장 신고</b>${esc(Q.sym)}</p>`:'');
   $('rule').innerHTML='<b>생각 순서</b><ol>'+KS.map(k=>`<li>${SL[k].q}</li>`).join('')+'</ol>';
   $('bugs').innerHTML='<li class="ok"><b>아직</b>버그확인을 누르면 여기에 버그가 나와요.</li>';$('bugs').classList.remove('stale');
   $('clear').innerHTML='';$('talk').innerHTML='';
   $('home').hidden=true;$('shop').hidden=false;document.body.classList.add('shop-on');
-  renderMeter(null);idle('문장 블록을 붙이고<br>버그확인을 눌러 보세요');renderAll();renderLog();
+  renderMeter(null);renderAll();renderLog();
+  if(Q.wh==='awha'){R=awBase();applyDefect(R);R.bugs=[];initState(R);paint();$('talk').innerHTML=`<li>지금은 고장 난 앱이에요. ${esc(Q.sym)} 아하 네 줄로 고쳐 달라고 해 보세요.</li>`}
+  else idle('문장 블록을 붙이고<br>버그확인을 눌러 보세요');
   scrollTo(0,0);
 }
 
@@ -209,7 +267,8 @@ function run(){
     if(!b.ok){st[k]='trap';bugs.push({line:n,type:'함정 문장',msg:`${n}번째 줄 "${segText(b)}"는 함정 문장이에요. ${b.why}`});return}
     st[k]='ok';
   });
-  for(let i=4;i<S.length;i++)bugs.push({line:i+1,type:'남는 줄',msg:`${i+1}번째 줄은 남는 줄이에요. 프렙은 네 줄이면 충분해요.`});
+  for(let i=4;i<S.length;i++)bugs.push({line:i+1,type:'남는 줄',msg:`${i+1}번째 줄은 남는 줄이에요. ${Q.wh==='awha'?'아하':'프렙'}는 네 줄이면 충분해요.`});
+  if(Q.wh==='awha')return awRun(st,bugs);
   const trapOf=k=>byId(S[KS.indexOf(k)]);
   const r={st,bugs,kind:Q.kind,title:Q.title,pool:[],size:'family',mode:'normal',btn:V.btn||'버튼',n:+(V.n||1),done:'ok',talk:[]};
   const miss=k=>st[k]==='empty'||st[k]==='mis';
@@ -228,17 +287,44 @@ function run(){
   return r;
 }
 
+
+function awBase(){
+  const v=Q.vals;
+  const pool=(v.items||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean).slice(0,10);
+  return {st:{},bugs:[],kind:Q.kind,title:Q.title,pool:pool.length?pool:['?'],size:SIZE[v.who]||'family',mode:'normal',btn:v.btn||'버튼',n:+(v.n||1),done:'ok',talk:[]};
+}
+function applyDefect(r){
+  r.defect=Q.defect;
+  if(Q.defect==='repeat')r.repeat=true;
+  if(Q.defect==='nofb')r.nofb=true;
+  if(Q.defect==='tiny')r.size='ant';
+  if(Q.defect==='silent')r.done='silent';
+  if(Q.defect==='step')r.step=(Q.step||1)*10;
+}
+function awRun(st,bugs){
+  const r=awBase();r.st=st;r.bugs=bugs;
+  const bad=k=>st[k]!=='ok';
+  if(bad('A1')){applyDefect(r);r.oddTitle=true;r.talk.push(ASAY.A1)}
+  else if(bad('W')){applyDefect(r);r.sticker=true;r.talk.push(ASAY.W)}
+  else{
+    if(Q.kind==='draw')r.norepeat=true;
+    if(bad('H')){r.size='giant';r.talk.push(ASAY.H)}
+    if(bad('A2')){r.title='새로 만든 앱';r.btn='???';r.talk.push(ASAY.A2)}
+  }
+  if(Q.kind==='check'&&!r.defect&&!bad('H'))r.size='halmeoni';
+  return r;
+}
 /* ---------- result apps ---------- */
 const secs=t=>{const m=/(\d+)\s*분/.exec(t),s=/(\d+)\s*초/.exec(t);return (m?+m[1]*60:0)+(s?+s[1]:0)};
 const mmss=n=>`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
 function frame(r,inner){
-  let h=`<div class="app sz-${r.size}"><div class="sbar"><span>9:41</span><span>AI가 만든 앱</span></div>`;
+  let h=`<div class="app sz-${r.size}">${r.sticker?'<div class="sticker">문제없어요!</div>':''}<div class="sbar"><span>9:41</span><span>AI가 만든 앱</span></div>`;
   if(r.done==='wip')h+='<div class="wip"><span class="spin"></span>아직 만드는 중…</div>';
-  h+=`<div class="ttl">${esc(r.title)}</div>`+inner;
+  h+=`<div class="ttl${r.oddTitle?' odd':''}">${esc(r.title)}</div>`+inner;
   if(r.done==='extra')h+='<div class="extra"><button type="button" data-act="x">노래 부르기</button><button type="button" data-act="x">날씨 보기</button></div>';
   return h+'</div>';
 }
-const okb=r=>r.done==='ok'&&!r.bugs.length?'<div class="okb">완성</div>':'';
+const okb=r=>r.done==='ok'&&!r.defect&&!(r.bugs||[]).length?'<div class="okb">완성</div>':'';
 const hund=(act,label)=>'<div class="hund">'+Array.from({length:100},()=>`<button type="button" class="mini" data-act="${act}">${label}</button>`).join('')+'</div>';
 const doneText=r=>r.done==='ok'?esc(fill(Q.done)):'';
 function drawHTML(r){
@@ -274,7 +360,7 @@ function timerHTML(r){
   return frame(r,inner+(fin?okb(r):''));
 }
 function counterHTML(r){
-  const junk=r.mode==='junk',unit=junk?' 켤레':Q.unit,goal=junk?null:+V.goal,step=Q.step||1;
+  const junk=r.mode==='junk',unit=junk?' 켤레':Q.unit,goal=junk?null:+(V.goal||Q.vals.goal),step=r.step||Q.step||1;
   const fin=goal&&ST.n>=goal;
   let inner=`<div class="big">${ST.n}<small style="font-size:.4em">${esc(unit)}</small></div><div class="sub">${goal?`목표 ${goal}${esc(unit)}`:'목표가 없어요'}</div>`;
   inner+=r.mode==='many'?hund('inc','+'+step):`<div class="pwrap"><button type="button" class="pick" data-act="inc">${junk?'양말 +1':'+'+step}</button></div>`;
@@ -285,14 +371,14 @@ function paint(){const f={draw:drawHTML,check:checkHTML,quiz:quizHTML,timer:time
 function initState(r){
   stopTimer();ST={ck:new Set(),i:1,right:0,fb:'',n:0,on:false};
   if(r.kind==='quiz'){ST.list=Q.qs.slice().sort(()=>Math.random()-.5);ST.cur=nextQ()}
-  if(r.kind==='timer'){ST.total=secs(V.t||'');ST.left=ST.total;ST.fast=ST.total>10;ST.step=Math.max(1,Math.ceil(ST.total/10))}
+  if(r.kind==='timer'){ST.total=secs(V.t||Q.vals.t||'');ST.left=ST.total;ST.fast=ST.total>10;ST.step=Math.max(1,Math.ceil(ST.total/10))}
 }
 $('phone').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a||!R)return;
   const out=$('out'),act=a.dataset.act;
   if(act==='x'){if(out)out.textContent='덤 기능이에요. 시키지 않았지만요!';return}
   if(act==='chk'){const i=+a.dataset.i;ST.ck.has(i)?ST.ck.delete(i):ST.ck.add(i);paint();return}
-  if(act==='inc'){ST.n+=(R.mode==='junk'?1:(Q.step||1));paint();return}
+  if(act==='inc'){ST.n+=(R.mode==='junk'?1:(R.step||Q.step||1));paint();return}
   if(act==='start'){
     if(R.mode==='junk'){if(out)out.textContent='얼마 동안인지 정해지지 않았어요.';return}
     if(ST.left<=0)ST.left=ST.total;
@@ -306,10 +392,14 @@ $('phone').addEventListener('click',e=>{
     if(q.a===null)ST.fb='정답이 없는 문제예요.';
     else if(a.dataset.v===q.a){ST.right++;ST.fb='맞았어요!'}
     else ST.fb=`틀렸어요. 정답은 ${q.a}`;
+    if(R.nofb)ST.fb='';
     ST.i++;ST.cur=nextQ();paint();return;
   }
-  const p=R.pool.slice(),got=[];
+  let p=R.pool.slice();const got=[];
+  if(R.repeat)p=p.slice(0,1);
+  if(R.norepeat&&p.length>1&&ST.last)p=p.filter(x=>x!==ST.last);
   while(got.length<R.n&&p.length)got.push(p.splice(Math.floor(Math.random()*p.length),1)[0]);
+  ST.last=got[0];
   if(out)out.innerHTML=R.size==='dong'?got.map(g=>`<span class="chip"><i>${esc(g.charAt(0))}</i>${esc(g)}</span>`).join(''):esc(got.join(', '));
 });
 
@@ -333,15 +423,22 @@ function make(){
     R=LAST=r;shown=true;$('run').disabled=$('mrun').disabled=false;
     initState(r);
     $('bugs').classList.remove('stale');
-    $('bugs').innerHTML=r.bugs.length?r.bugs.map(x=>`<li><b>${x.type} 버그</b>${esc(x.msg)}</li>`).join(''):'<li class="ok"><b>버그 0개</b>네 줄이 모두 제자리에 있어요. 프렙 코딩 완성!</li>';
+    $('bugs').innerHTML=r.bugs.length?r.bugs.map(x=>`<li><b>${x.type} 버그</b>${esc(x.msg)}</li>`).join(''):`<li class="ok"><b>버그 0개</b>네 줄이 모두 제자리에 있어요. ${Q.wh==='awha'?'아하':'프렙'} 코딩 완성!</li>`;
     renderAll();paint();renderMeter(r);
     $('talk').innerHTML=r.talk.length?r.talk.map(t=>`<li>${esc(t)}</li>`).join(''):'<li>쓴 그대로 만들어졌어요. 직접 눌러 보세요!</li>';
     LOG.push(`${Q.topic} 블록${Q.slot} 버그 ${r.bugs.length}`);renderLog();
     if(!r.bugs.length){
       DONE[Q.id]=1;saveDone();
-      $('shophead').innerHTML=whHead(WHS[0],Q.topic)+tabsHTML(WHS[0],Q.topic,Q.id);
-      const next=QS.find(q=>q.topic===Q.topic&&q.slot>Q.slot&&!DONE[q.id])||QS.find(q=>q.topic===Q.topic&&!DONE[q.id]);
-      $('clear').innerHTML=`<div class="clear"><b>블록 ${Q.slot} 완성!</b><p>${next?`다음은 블록 ${next.slot} '${esc(next.tab)}'예요.`:`'${esc(Q.topic)}' 영역의 프렙 블록을 모두 만들었어요. 다른 영역도 골라 보세요.`}</p><button type="button" ${next?`data-go="${next.id}"`:'data-home="1"'}>${next?`블록 ${next.slot}로`:'영역 고르기'}</button></div>`;
+      const w=WHS.find(x=>x.id===Q.wh);
+      $('shophead').innerHTML=whHead(w,Q.topic)+tabsHTML(w,Q.topic,Q.id)+(Q.sym?`<p class="bugcard"><b>고장 신고</b>${esc(Q.sym)}</p>`:'');
+      const same=q=>q.wh===Q.wh&&q.topic===Q.topic&&!DONE[q.id];
+      const next=QS.find(q=>same(q)&&q.slot>Q.slot)||QS.find(same);
+      const nw=!next&&Q.wh==='prep'?QS.find(q=>q.wh==='awha'&&q.topic===Q.topic&&!DONE[q.id]):null;
+      let msg,btn;
+      if(next){msg=`다음은 블록 ${next.slot} '${esc(next.tab)}'예요.`;btn=`<button type="button" data-go="${next.id}">블록 ${next.slot}로</button>`}
+      else if(nw){msg=`'${esc(Q.topic)}' 영역의 프렙 블록을 모두 만들었어요. 아하 창고 문이 열렸어요! 이번에는 만든 앱의 고장을 고쳐 볼 차례예요.`;btn=`<button type="button" data-go="${nw.id}">아하 창고로</button>`}
+      else{msg=`'${esc(Q.topic)}' 영역의 ${w.name} 블록을 모두 만들었어요.${Q.wh==='awha'?' 크립 창고는 다음 업데이트에서 열려요.':''} 다른 영역도 골라 보세요.`;btn='<button type="button" data-home="1">영역 고르기</button>'}
+      $('clear').innerHTML=`<div class="clear"><b>블록 ${Q.slot} 완성!</b><p>${msg}</p>${btn}</div>`;
     }
   },fast?0:900);
 }
