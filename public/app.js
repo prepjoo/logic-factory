@@ -151,7 +151,7 @@ function openQ(id){
   $('bugs').innerHTML='<li class="ok"><b>아직</b>버그확인을 누르면 여기에 버그가 나와요.</li>';$('bugs').classList.remove('stale');
   $('clear').innerHTML='';$('talk').innerHTML='';
   $('home').hidden=true;$('shop').hidden=false;document.body.classList.add('shop-on');
-  renderMeter(null);renderAll();renderLog();
+  renderMeter(null);renderAll();renderLog();setPane('tray');$('mdot').hidden=true;
   if(Q.wh==='awha'){R=awBase();applyDefect(R);R.bugs=[];initState(R);paint();$('talk').innerHTML=`<li>지금은 고장 난 앱이에요. ${esc(Q.sym)} 아하 네 줄로 고쳐 달라고 해 보세요.</li>`}
   else idle('문장 블록을 붙이고<br>버그확인을 눌러 보세요');
   scrollTo(0,0);
@@ -184,7 +184,17 @@ function renderPara(){
   const bad=new Set(LAST.bugs.map(x=>x.line));
   $('para').innerHTML=S.map((id,i)=>{const b=byId(id);return `<span style="--c:${SL[b.k].c}"><sup>${tagOf(b)}</sup><span class="s${bad.has(i+1)?' bad':''}">${esc(segText(b))}</span></span>`}).join(' ');
 }
-function renderCount(){$('mcount').innerHTML=`조립 캔버스 <b>${S.length}</b>/4줄`}
+function renderCount(){$('mcount').innerHTML=`캔버스 <b>${S.length}</b>/4줄`;$('mtc').textContent=`${S.length}/4`}
+const isM=()=>innerWidth<=640;
+function setPane(p){
+  $('work').dataset.pane=p;
+  $('mtabs').querySelectorAll('[data-pane]').forEach(b=>b.classList.toggle('on',b.dataset.pane===p));
+  if(p==='stage')$('mdot').hidden=true;
+  if(isM()){const y=$('work').getBoundingClientRect().top+scrollY-$('mtabs').offsetHeight-4;if(scrollY>y)scrollTo(0,y)}
+}
+function toast(t){const el=$('mtoast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
+$('mtabs').addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)setPane(b.dataset.pane)});
+$('mcount').addEventListener('click',()=>setPane('bench'));
 function renderAll(){renderTray();renderStack();renderPara();renderCount()}
 function changed(){
   if(shown){shown=false;$('bugs').classList.add('stale');$('clear').innerHTML='';say('블록을 바꿨어요. 버그확인을 다시 눌러 보세요.')}
@@ -196,7 +206,10 @@ $('tray').addEventListener('click',e=>{
   if(suppress){suppress=false;return}
   const el=e.target.closest('.blk');if(!el)return;
   S.push(el.dataset.id);changed();
-  if(innerWidth<=640)say(`조립 캔버스 ${S.length}번째 줄에 붙었어요.`);
+  if(isM()){
+    if(S.length>=4){toast('네 줄을 다 붙였어요. 조립 캔버스를 보여 줄게요.');setPane('bench')}
+    else toast(`조립 캔버스 ${S.length}번째 줄에 붙었어요.`);
+  }
 });
 $('stack').addEventListener('click',e=>{
   const o=e.target.closest('[data-out]'),u=e.target.closest('[data-up]');
@@ -418,9 +431,10 @@ function make(){
   const r=run();
   const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
   idle('한 줄씩 읽는 중…',true);$('talk').innerHTML='';$('run').disabled=$('mrun').disabled=true;
-  if(innerWidth<=640)$('dock').scrollIntoView({behavior:fast?'auto':'smooth',block:'start'});
+  if(isM())setPane('bench');
   setTimeout(()=>{
     R=LAST=r;shown=true;$('run').disabled=$('mrun').disabled=false;
+    if(isM()){$('mdot').hidden=false;toast(r.bugs.length?`버그 ${r.bugs.length}개! 아래 버그 알림을 보세요.`:'버그 0개! AI가 만든 앱도 보세요.')}
     initState(r);
     $('bugs').classList.remove('stale');
     $('bugs').innerHTML=r.bugs.length?r.bugs.map(x=>`<li><b>${x.type} 버그</b>${esc(x.msg)}</li>`).join(''):`<li class="ok"><b>버그 0개</b>네 줄이 모두 제자리에 있어요. ${Q.wh==='awha'?'아하':'프렙'} 코딩 완성!</li>`;

@@ -223,6 +223,7 @@ section h3{font-size:18px}
 .app{position:relative}
 .sticker{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-8deg);z-index:3;background:#FFD84A;color:#1A1F36;border:3px solid #1A1F36;border-radius:14px;padding:16px 18px;font:26px Jua,sans-serif;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 .ttl.odd{color:#e0218a;text-shadow:2px 2px 0 #ffd84a}
+.mtabs,.mtoast{display:none}
 .mbar{display:none}
 .foot{padding:14px max(4vw,16px) 24px;color:var(--soft);font-size:13px;border-top:1px solid var(--line)}
 @media(max-width:1100px){.work{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tray stage" "bench stage"}.stage .wrapS{position:sticky;top:12px}}
@@ -230,8 +231,20 @@ section h3{font-size:18px}
 .work{grid-template-columns:minmax(0,1fr);grid-template-areas:"tray" "bench" "stage"}
 .tabs{margin-left:0}.whd{margin-left:0}
 .shop-on .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;gap:10px;align-items:center;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
-.shop-on .mbar span{flex:1;font-size:14px}
-.shop-on .mbar span b{font:18px Jua,sans-serif}
+.shop-on .mbar .cnt{flex:1;min-height:48px;text-align:left;background:none!important;border:0;color:var(--ink)!important;font:15px "Noto Sans KR",sans-serif!important;padding:0!important}
+.shop-on .mbar .cnt b{font:18px Jua,sans-serif}
+.shop-on .mtabs{display:flex;position:sticky;top:0;z-index:30;gap:6px;padding:8px max(16px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:2px solid var(--line)}
+.shop-on .mtabs button{flex:1;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:15px/1.15 Jua,sans-serif;padding:4px 6px;position:relative}
+.shop-on .mtabs button b{display:block;font:13px "Noto Sans KR",sans-serif;font-weight:700}
+.shop-on .mtabs button.on{background:#1A1F36;border-color:#1A1F36;color:#fff}
+.shop-on .mtabs i{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#e53935}
+.shop-on .mtoast{display:block;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:45;background:#1A1F36;color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;white-space:nowrap;transition:opacity .2s,transform .2s}
+.shop-on .mtoast.show{opacity:1;transform:translate(-50%,0)}
+.work[data-pane=tray] .bench,.work[data-pane=tray] .stage,.work[data-pane=bench] .tray,.work[data-pane=bench] .stage,.work[data-pane=stage] .tray,.work[data-pane=stage] .bench{display:none}
+.work{padding-top:12px}
+#shop .whd{display:none}
+#shop>.wrap{padding-top:12px;padding-bottom:10px}
+#shop .tabs button{min-height:48px;min-width:104px}
 .shop-on .mbar button{min-height:48px;border:0;border-radius:12px;background:var(--sun);color:#14171c;font:20px Jua,sans-serif;padding:0 22px}
 .shop-on .mbar button.sec{background:var(--plate);color:var(--ink);font-size:16px;padding:0 14px}
 .shop-on{padding-bottom:78px}
