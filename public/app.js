@@ -190,12 +190,23 @@ function setPane(p){
   $('work').dataset.pane=p;
   $('mtabs').querySelectorAll('[data-pane]').forEach(b=>b.classList.toggle('on',b.dataset.pane===p));
   if(p==='stage')$('mdot').hidden=true;
+  renderMini(false);
   if(isM()){const y=$('work').getBoundingClientRect().top+scrollY-$('mtabs').offsetHeight-4;if(scrollY>y)scrollTo(0,y)}
 }
+function renderMini(flash){
+  const el=$('minicv');
+  const show=isM()&&$('work').dataset.pane==='tray'&&S.length>0;
+  el.hidden=!show;if(!show)return;
+  const rows=[0,1,2,3].map(i=>S[i]?`<li class="${flash&&i===S.length-1?'new':''}"><b>${i+1}</b><span>${esc(segText(byId(S[i])))}</span></li>`:`<li class="e"><b>${i+1}</b><span>빈 줄</span></li>`);
+  for(let i=4;i<S.length;i++)rows.push(`<li><b>${i+1}</b><span>${esc(segText(byId(S[i])))}</span></li>`);
+  el.innerHTML=`<div class="mh">조립 캔버스<span>${S.length}/4줄 · 눌러서 보기</span></div><ol>${rows.join('')}</ol>`;
+  if(flash){el.classList.add('hot');clearTimeout(renderMini.t);renderMini.t=setTimeout(()=>el.classList.remove('hot'),2200)}
+}
+$('minicv').addEventListener('click',()=>setPane('bench'));
 function toast(t){const el=$('mtoast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
 $('mtabs').addEventListener('click',e=>{const b=e.target.closest('[data-pane]');if(b)setPane(b.dataset.pane)});
 $('mcount').addEventListener('click',()=>setPane('bench'));
-function renderAll(){renderTray();renderStack();renderPara();renderCount()}
+function renderAll(){renderTray();renderStack();renderPara();renderCount();renderMini(false)}
 function changed(){
   if(shown){shown=false;$('bugs').classList.add('stale');$('clear').innerHTML='';say('블록을 바꿨어요. 버그확인을 다시 눌러 보세요.')}
   renderAll();
@@ -208,7 +219,7 @@ $('tray').addEventListener('click',e=>{
   S.push(el.dataset.id);changed();
   if(isM()){
     if(S.length>=4){toast('네 줄을 다 붙였어요. 조립 캔버스를 보여 줄게요.');setPane('bench')}
-    else toast(`조립 캔버스 ${S.length}번째 줄에 붙었어요.`);
+    else renderMini(true);
   }
 });
 $('stack').addEventListener('click',e=>{
